@@ -40,12 +40,40 @@ jobs:
           path: output/brightbaby_short.mp4
           retention-days: 7
 
+      - name: Create run-specific release manifest
+        env:
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          COMMIT_SHA: ${{ github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          VIDEO_SHA256="$(sha256sum output/brightbaby_short.mp4 | cut -d ' ' -f 1)"
+          python - <<'PY'
+          import json, os
+          manifest = {
+              "workflow": "BrightBaby — Render a Short",
+              "run_id": os.environ["RUN_ID"],
+              "run_attempt": os.environ["RUN_ATTEMPT"],
+              "commit_sha": os.environ["COMMIT_SHA"],
+              "event": os.environ["EVENT_NAME"],
+              "ref": os.environ["REF_NAME"],
+              "video_asset": "brightbaby_short.mp4",
+              "video_sha256": os.environ["VIDEO_SHA256"],
+          }
+          with open("output/brightbaby-manifest.json", "w", encoding="utf-8") as f:
+              json.dump(manifest, f, indent=2)
+              f.write("\\n")
+          PY
+        env:
+          VIDEO_SHA256: ${{ env.VIDEO_SHA256 }}
+
       - name: Create or update public video release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="brightbaby-latest"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --title "BrightBaby Latest Short" --notes "Latest automatically rendered BrightBaby cartoon short."
+            gh release create "$TAG" --title "BrightBaby Latest Short" --notes "Latest automatically rendered BrightBaby cartoon short with run manifest."
           fi
-          gh release upload "$TAG" output/brightbaby_short.mp4 --clobber
+          gh release upload "$TAG" output/brightbaby_short.mp4 output/brightbaby-manifest.json --clobber
