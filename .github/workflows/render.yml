@@ -1,9 +1,15 @@
-name: BrightBaby — Render a Short
+name: BrightBaby — Render and Publish a Short
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      publish_video:
+        description: "Publish the rendered Short publicly on YouTube"
+        required: false
+        type: boolean
+        default: false
   schedule:
     - cron: "0 6 * * 1,3,5"
 
@@ -13,7 +19,7 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -23,15 +29,23 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install free rendering tools
+      - name: Install free rendering and YouTube upload tools
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg espeak-ng
           python -m pip install --upgrade pip
-          pip install Pillow
+          pip install Pillow google-api-python-client google-auth google-auth-httplib2
 
       - name: Render original BrightBaby short
         run: python scripts/render_short.py
+
+      - name: Upload Short to YouTube
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish_video == true)
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: python scripts/upload_youtube.py
 
       - name: Upload MP4 artifact
         uses: actions/upload-artifact@v4
@@ -52,7 +66,7 @@ jobs:
           python - <<'PY'
           import json, os
           manifest = {
-              "workflow": "BrightBaby — Render a Short",
+              "workflow": "BrightBaby — Render and Publish a Short",
               "run_id": os.environ["RUN_ID"],
               "run_attempt": os.environ["RUN_ATTEMPT"],
               "commit_sha": os.environ["COMMIT_SHA"],
