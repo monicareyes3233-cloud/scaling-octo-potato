@@ -48,7 +48,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           REF_NAME: ${{ github.ref_name }}
         run: |
-          VIDEO_SHA256="$(sha256sum output/brightbaby_short.mp4 | cut -d ' ' -f 1)"
+          export VIDEO_SHA256="$(sha256sum output/brightbaby_short.mp4 | cut -d ' ' -f 1)"
           python - <<'PY'
           import json, os
           manifest = {
