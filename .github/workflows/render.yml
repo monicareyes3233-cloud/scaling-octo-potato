@@ -63,10 +63,7 @@ jobs:
           }
           with open("output/brightbaby-manifest.json", "w", encoding="utf-8") as f:
               json.dump(manifest, f, indent=2)
-              f.write("\\n")
           PY
-        env:
-          VIDEO_SHA256: ${{ env.VIDEO_SHA256 }}
 
       - name: Create or update public video release
         env:
