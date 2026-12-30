@@ -1,0 +1,55 @@
+{
+  "fetched_at_utc": "2026-12-30T14:19:28.665802+00:00",
+  "channel": {
+    "title": "BrightBaby Cartoons",
+    "channel_id": "UCI4VUyRiFKMV2XkrDbcmkHQ",
+    "custom_url": "@brightbabycartoons-z7h",
+    "subscriber_count": 0,
+    "view_count": 2,
+    "video_count": 4,
+    "hidden_subscriber_count": false
+  },
+  "videos": [
+    {
+      "video_id": "LmlTt8ehZLM",
+      "title": "Milo Learns to Share \ud83d\udc99 | A Friendship Story for Kids | BrightBaby Cartoons",
+      "published_at": "2026-12-30T12:08:46Z",
+      "privacy_status": "public",
+      "views": 5,
+      "likes": 0,
+      "comments": 0,
+      "url": "https://youtu.be/LmlTt8ehZLM"
+    },
+    {
+      "video_id": "sYDqgb9jeWw",
+      "title": "ABC Alphabet Song for Kids \ud83d\udd24 | Learn ABC Letters | BrightBaby Cartoons",
+      "published_at": "2026-12-29T10:50:59Z",
+      "privacy_status": "public",
+      "views": 0,
+      "likes": 0,
+      "comments": 0,
+      "url": "https://youtu.be/sYDqgb9jeWw"
+    },
+    {
+      "video_id": "FLBA2HvhuX8",
+      "title": "Wash Your Hands Song \ud83e\uddfc | Fun Handwashing Song for Kids | BrightBaby Cartoons",
+      "published_at": "2026-12-28T22:45:23Z",
+      "privacy_status": "public",
+      "views": 0,
+      "likes": 0,
+      "comments": 0,
+      "url": "https://youtu.be/FLBA2HvhuX8"
+    },
+    {
+      "video_id": "Rjgteq7KGmk",
+      "title": "Brush Your Teeth Song \ud83e\udea5 | Healthy Habits for Kids | BrightBaby Cartoons",
+      "published_at": "2026-11-08T13:22:06Z",
+      "privacy_status": "public",
+      "views": 2,
+      "likes": 0,
+      "comments": 0,
+      "url": "https://youtu.be/Rjgteq7KGmk"
+    }
+  ],
+  "note": "Public YouTube Data API statistics only. Private YouTube Analytics metrics require owner OAuth authorisation."
+}
