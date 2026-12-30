@@ -6,7 +6,7 @@ on:
     - cron: "0 6 * * 1"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   render:
@@ -37,3 +37,13 @@ jobs:
           name: brightbaby-short
           path: output/brightbaby_short.mp4
           retention-days: 7
+
+      - name: Create or update public video release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="brightbaby-latest"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "BrightBaby Latest Short" --notes "Latest automatically rendered BrightBaby cartoon short."
+          fi
+          gh release upload "$TAG" output/brightbaby_short.mp4 --clobber
