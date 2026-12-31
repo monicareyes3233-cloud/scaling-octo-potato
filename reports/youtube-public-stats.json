@@ -1,15 +1,25 @@
 {
-  "fetched_at_utc": "2026-12-31T07:56:56.067094+00:00",
+  "fetched_at_utc": "2026-12-31T12:01:06.209071+00:00",
   "channel": {
     "title": "BrightBaby Cartoons",
     "channel_id": "UCI4VUyRiFKMV2XkrDbcmkHQ",
     "custom_url": "@brightbabycartoons-z7h",
     "subscriber_count": 0,
     "view_count": 8,
-    "video_count": 4,
+    "video_count": 5,
     "hidden_subscriber_count": false
   },
   "videos": [
+    {
+      "video_id": "DQDWx966rek",
+      "title": "Milo Learns to Share \ud83d\udc99 | A Friendship Story for Kids | BrightBaby Cartoons",
+      "published_at": "2026-12-31T11:50:23Z",
+      "privacy_status": "public",
+      "views": 0,
+      "likes": 0,
+      "comments": 0,
+      "url": "https://youtu.be/DQDWx966rek"
+    },
     {
       "video_id": "LmlTt8ehZLM",
       "title": "Milo Learns to Share \ud83d\udc99 | A Friendship Story for Kids | BrightBaby Cartoons",

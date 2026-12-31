@@ -1,16 +1,17 @@
 # BrightBaby Cartoons — YouTube public statistics
 
-Updated: 2026-12-31T07:56:56.067094+00:00
+Updated: 2026-12-31T12:01:06.209071+00:00
 
 - Channel: BrightBaby Cartoons
 - Subscribers: 0
 - Lifetime channel views: 8
-- Public video count: 4
+- Public video count: 5
 
 ## Latest videos
 
 | Video | Published (UTC) | Visibility | Views | Likes | Comments |
 |---|---|---:|---:|---:|---:|
+| [Milo Learns to Share 💙 \| A Friendship Story for Kids \| BrightBaby Cartoons](https://youtu.be/DQDWx966rek) | 2026-12-31T11:50:23Z | public | 0 | 0 | 0 |
 | [Milo Learns to Share 💙 \| A Friendship Story for Kids \| BrightBaby Cartoons](https://youtu.be/LmlTt8ehZLM) | 2026-12-30T12:08:46Z | public | 6 | 0 | 0 |
 | [ABC Alphabet Song for Kids 🔤 \| Learn ABC Letters \| BrightBaby Cartoons](https://youtu.be/sYDqgb9jeWw) | 2026-12-29T10:50:59Z | public | 0 | 0 | 0 |
 | [Wash Your Hands Song 🧼 \| Fun Handwashing Song for Kids \| BrightBaby Cartoons](https://youtu.be/FLBA2HvhuX8) | 2026-12-28T22:45:23Z | public | 0 | 0 | 0 |
