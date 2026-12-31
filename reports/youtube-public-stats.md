@@ -1,10 +1,10 @@
 # BrightBaby Cartoons — YouTube public statistics
 
-Updated: 2026-12-30T19:53:48.330939+00:00
+Updated: 2026-12-31T07:56:56.067094+00:00
 
 - Channel: BrightBaby Cartoons
 - Subscribers: 0
-- Lifetime channel views: 2
+- Lifetime channel views: 8
 - Public video count: 4
 
 ## Latest videos
