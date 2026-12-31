@@ -36,6 +36,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install Pillow google-api-python-client google-auth google-auth-httplib2
 
+      - name: Validate Python automation scripts
+        run: python -m py_compile scripts/render_short.py scripts/upload_youtube.py scripts/fetch_youtube_stats.py scripts/fetch_youtube_analytics.py
+
       - name: Render original BrightBaby short
         run: python scripts/render_short.py
 
