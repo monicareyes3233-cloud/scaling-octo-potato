@@ -6,6 +6,7 @@ from pathlib import Path
 
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
+from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 
 VIDEO = Path("output/brightbaby_short.mp4")
@@ -70,6 +71,17 @@ def main():
         raise SystemExit(f"YouTube did not return a video ID: {response}")
     print(f"UPLOAD_SUCCESS video_id={video_id}")
     print(f"PUBLIC_URL=https://youtu.be/{video_id}")
+
+    thumbnail = Path("output/thumbnail.jpg")
+    if thumbnail.is_file():
+        try:
+            youtube.thumbnails().set(
+                videoId=video_id,
+                media_body=MediaFileUpload(str(thumbnail), mimetype="image/jpeg"),
+            ).execute()
+            print("THUMBNAIL_SUCCESS")
+        except HttpError as exc:
+            print(f"THUMBNAIL_WARNING: YouTube did not accept the custom thumbnail: {exc}")
 
 if __name__ == "__main__":
     main()
