@@ -1,11 +1,110 @@
 #!/usr/bin/env python3
 """Render an original, scene-based BrightBaby vertical cartoon short."""
 from PIL import Image, ImageDraw, ImageFont
-import math, os, subprocess, wave, struct
+import json, math, os, subprocess, wave, struct
+from datetime import date
 
 W, H, FPS, DURATION = 720, 1280, 24, 24
 OUT = "output"
 os.makedirs(OUT, exist_ok=True)
+
+STORIES = [
+    {
+        "title": "Milo Learns to Share 💙 | A Friendship Story for Kids | BrightBaby Cartoons",
+        "description": "Milo discovers that sharing makes playtime happier. An original story about kindness and friendship. 💙",
+        "tags": [
+            "BrightBaby Cartoons",
+            "kids cartoons",
+            "sharing",
+            "friendship",
+            "kindness",
+            "shorts"
+        ],
+        "headlines": [
+            "MILO'S BLUE BALL",
+            "A FRIEND FEELS LEFT OUT",
+            "LET'S PLAY TOGETHER!"
+        ],
+        "captions": [
+            "Milo loves playing in the park.",
+            "Milo notices his new friend.",
+            "Milo shares. Now both friends are happy!"
+        ],
+        "narration": "Hello, friends! This is Milo. Milo loves his bright blue ball. At the park, Milo sees a little rabbit who has nobody to play with. Milo rolls his ball over and says, let's play together! The two new friends laugh and play. Sharing can make everyone happy!"
+    },
+    {
+        "title": "Milo Learns to Take Turns 🤝 | A Friendship Story for Kids | BrightBaby Cartoons",
+        "description": "Milo and his new friend learn that taking turns makes games fair and fun. An original story. 🤝",
+        "tags": [
+            "BrightBaby Cartoons",
+            "kids cartoons",
+            "taking turns",
+            "friendship",
+            "sharing",
+            "shorts"
+        ],
+        "headlines": [
+            "MILO HAS A BLUE BALL",
+            "A FRIEND WANTS A TURN",
+            "WE CAN TAKE TURNS!"
+        ],
+        "captions": [
+            "Milo enjoys his favourite ball.",
+            "His new friend would like to play.",
+            "They take turns and have fun together!"
+        ],
+        "narration": "Hello, friends! Milo is playing with his blue ball. His little rabbit friend would love a turn. Milo thinks for a moment, then rolls the ball over. Now they take turns. One roll for Milo, one roll for his friend. Taking turns makes playtime fair and fun!"
+    },
+    {
+        "title": "Milo Makes a New Friend 🐰 | A Kindness Story for Kids | BrightBaby Cartoons",
+        "description": "A gentle story about saying hello, welcoming a new friend and playing together. 🐰",
+        "tags": [
+            "BrightBaby Cartoons",
+            "kids cartoons",
+            "new friends",
+            "kindness",
+            "social skills",
+            "shorts"
+        ],
+        "headlines": [
+            "A SUNNY DAY AT THE PARK",
+            "SOMEONE NEW ARRIVES",
+            "HELLO, NEW FRIEND!"
+        ],
+        "captions": [
+            "Milo is enjoying a sunny day.",
+            "A little rabbit is all alone.",
+            "Milo says hello and invites them to play!"
+        ],
+        "narration": "What a lovely day at the park! Milo is playing with his blue ball when he sees a little rabbit nearby. Milo gives a friendly wave and says hello. Would you like to play? The rabbit smiles. A kind hello is the beginning of a wonderful friendship!"
+    },
+    {
+        "title": "Kindness Makes Us Happy 💛 | Milo's Little Lesson | BrightBaby Cartoons",
+        "description": "Milo learns that a small kind action can brighten someone's day. A gentle original story for little learners. 💛",
+        "tags": [
+            "BrightBaby Cartoons",
+            "kids cartoons",
+            "kindness",
+            "empathy",
+            "friendship",
+            "shorts"
+        ],
+        "headlines": [
+            "MILO IS PLAYING",
+            "A FRIEND NEEDS CHEERING",
+            "KINDNESS HELPS US SHINE!"
+        ],
+        "captions": [
+            "Milo is having fun in the park.",
+            "He notices his friend needs company.",
+            "A little kindness makes them both smile!"
+        ],
+        "narration": "Milo is having fun with his blue ball. Then he notices a little rabbit sitting alone. Milo walks over and invites the rabbit to play. The rabbit feels happy to have a friend. Milo learns that even a small kind action can make someone's day brighter!"
+    }
+]
+STORY_INDEX = date.today().toordinal() % len(STORIES)
+STORY = STORIES[STORY_INDEX]
+
 
 def font(size, bold=False):
     paths = [
@@ -65,13 +164,13 @@ def scene_frame(t):
         bear(d,235,610+bob,1.0)
         bx = int(365 + 12*math.sin(local*2))
         d.ellipse((bx-38,790,bx+38,866), fill="#4c9be8", outline="#2366a8", width=5)
-        headline, caption = "MILO'S BLUE BALL", "Milo loves playing in the park."
+        headline, caption = STORY["headlines"][0], STORY["captions"][0]
     elif scene == 1:
         bear(d,235,610+bob,1.0)
         rabbit(d,505,650+int(5*math.sin(t*2)))
         bx = int(365 + 18*math.sin(local*1.4))
         d.ellipse((bx-38,790,bx+38,866), fill="#4c9be8", outline="#2366a8", width=5)
-        headline, caption = "A FRIEND FEELS LEFT OUT", "Milo notices his new friend."
+        headline, caption = STORY["headlines"][1], STORY["captions"][1]
     else:
         bear(d,220,610+bob,0.95)
         rabbit(d,505,650+int(5*math.sin(t*2)))
@@ -80,7 +179,7 @@ def scene_frame(t):
         bx = int(300 + 155*progress)
         by = int(810 - 25*math.sin(progress*math.pi))
         d.ellipse((bx-38,by-38,bx+38,by+38), fill="#4c9be8", outline="#2366a8", width=5)
-        headline, caption = "LET'S PLAY TOGETHER!", "Milo shares. Now both friends are happy!"
+        headline, caption = STORY["headlines"][2], STORY["captions"][2]
     # Branding and legible story caption panel
     centered(d,(W//2,78),"BRIGHTBABY CARTOONS",font(30,True),"#174d72")
     d.rounded_rectangle((32,1000,688,1208), radius=28, fill="#fffdf2", outline="#d4e8cf", width=4)
@@ -97,12 +196,7 @@ def scene_frame(t):
 for i in range(DURATION*FPS):
     scene_frame(i/FPS).save(f"{OUT}/frame_{i:04d}.png")
 
-narration = (
-    "Hello, friends! This is Milo. Milo loves his bright blue ball. "
-    "At the park, Milo sees a little rabbit who has nobody to play with. "
-    "Milo rolls his ball over and says, let's play together! "
-    "The two new friends laugh and play. Sharing can make everyone happy!"
-)
+narration = STORY["narration"]
 with open(f"{OUT}/story.txt","w",encoding="utf-8") as f:
     f.write(narration)
 subprocess.run(["espeak-ng","-v","en","-s","142","-w",f"{OUT}/voice.wav",narration],check=True)
@@ -127,4 +221,6 @@ subprocess.run([
     "-vf","scale=720:1280,format=yuv420p","-c:v","libx264","-preset","veryfast","-crf","23",
     "-c:a","aac","-b:a","128k","-movflags","+faststart",f"{OUT}/brightbaby_short.mp4"
 ],check=True)
-print(f"Created {OUT}/brightbaby_short.mp4")
+with open(f"{OUT}/video_metadata.json", "w", encoding="utf-8") as f:
+    json.dump(STORY, f, ensure_ascii=False, indent=2)
+print(f"Created {OUT}/brightbaby_short.mp4 using story variant {STORY_INDEX + 1}")
