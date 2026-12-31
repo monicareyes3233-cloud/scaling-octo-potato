@@ -1,7 +1,7 @@
 # BrightBaby Cartoons — private YouTube Analytics
 
 Period: 2026-12-03 to 2026-12-30
-Updated: 2026-12-31T12:01:06.565740+00:00
+Updated: 2026-12-31T12:04:26.234649+00:00
 Status: ok
 
 | video | views | estimatedMinutesWatched | averageViewDuration | likes | subscribersGained | subscribersLost |
