@@ -37,7 +37,7 @@ def main():
         metadata = {
             "title": "Milo Learns to Share 💙 | A Friendship Story for Kids | BrightBaby Cartoons",
             "description": "An original BrightBaby Cartoons story about kindness, friendship and sharing.",
-            "tags": tags,
+            "tags": ["BrightBaby Cartoons", "kids cartoons", "friendship", "sharing", "kindness", "shorts"],
         }
     title = metadata["title"]
     description = metadata["description"] + "\n\n#BrightBabyCartoons #KidsCartoons #Friendship #Sharing #Shorts"
@@ -49,7 +49,7 @@ def main():
                 "title": title,
                 "description": description,
                 "categoryId": "22",
-                "tags": ["BrightBaby Cartoons", "kids cartoons", "friendship", "sharing", "kindness", "shorts"],
+                "tags": tags,
             },
             "status": {
                 "privacyStatus": "public",
