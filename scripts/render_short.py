@@ -232,7 +232,7 @@ bear(td, 900, 390, 1.05)
 rabbit(td, 1110, 430, 0.85)
 thumb_title = STORY["title"].split("|")[0].strip()
 import textwrap
-thumb_lines = "\\n".join(textwrap.wrap(thumb_title, width=18))
+thumb_lines = chr(10).join(textwrap.wrap(thumb_title, width=18))
 td.multiline_text((65, 210), thumb_lines, font=font(62, True), fill="#174d72", spacing=16, stroke_width=2, stroke_fill="#fffdf2")
 td.text((70, 600), "BRIGHTBABY CARTOONS", font=font(30, True), fill="#174d72")
 thumb.save(f"{OUT}/thumbnail.jpg", "JPEG", quality=90, optimize=True)
