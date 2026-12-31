@@ -102,7 +102,51 @@ STORIES = [
         "narration": "Milo is having fun with his blue ball. Then he notices a little rabbit sitting alone. Milo walks over and invites the rabbit to play. The rabbit feels happy to have a friend. Milo learns that even a small kind action can make someone's day brighter!"
     }
 ]
-STORY_INDEX = date.today().toordinal() % len(STORIES)
+def choose_story_index():
+    # Start with a predictable rotation. Only let analytics influence topics
+    # after there is enough data to avoid reacting to tiny samples.
+    fallback = date.today().toordinal() % len(STORIES)
+    try:
+        analytics = json.loads(open("reports/youtube-analytics.json", encoding="utf-8").read())
+        public = json.loads(open("reports/youtube-public-stats.json", encoding="utf-8").read())
+        if analytics.get("status") != "ok":
+            return fallback
+        headers = analytics.get("headers", [])
+        rows = analytics.get("rows", [])
+        if not rows or not {"video", "views", "averageViewDuration"}.issubset(headers):
+            return fallback
+        video_i, views_i, duration_i = (headers.index(k) for k in ("video", "views", "averageViewDuration"))
+        titles = {v["video_id"]: (v.get("title") or "").lower() for v in public.get("videos", [])}
+        topic_totals = {}
+        total_views = 0
+        for row in rows:
+            video_id = row[video_i]
+            views = int(row[views_i] or 0)
+            duration = float(row[duration_i] or 0)
+            title = titles.get(video_id, "")
+            if "take turns" in title:
+                topic = 1
+            elif "new friend" in title:
+                topic = 2
+            elif "kindness" in title:
+                topic = 3
+            elif "share" in title:
+                topic = 0
+            else:
+                continue
+            bucket = topic_totals.setdefault(topic, {"views": 0, "watch_seconds": 0.0})
+            bucket["views"] += views
+            bucket["watch_seconds"] += duration * views
+            total_views += views
+        eligible = {k: v for k, v in topic_totals.items() if v["views"] > 0}
+        if total_views < 100 or len(eligible) < 2:
+            return fallback
+        # Prefer the topic with the strongest view-weighted average viewing time.
+        return max(eligible, key=lambda k: (eligible[k]["watch_seconds"] / eligible[k]["views"], eligible[k]["views"]))
+    except (OSError, ValueError, KeyError, TypeError):
+        return fallback
+
+STORY_INDEX = choose_story_index()
 STORY = STORIES[STORY_INDEX]
 
 
