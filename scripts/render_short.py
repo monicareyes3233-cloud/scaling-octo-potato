@@ -223,4 +223,18 @@ subprocess.run([
 ],check=True)
 with open(f"{OUT}/video_metadata.json", "w", encoding="utf-8") as f:
     json.dump(STORY, f, ensure_ascii=False, indent=2)
+# Create a 16:9 custom thumbnail using the same original characters and story title.
+thumb = Image.new("RGB", (1280, 720), "#b9e8ff")
+td = ImageDraw.Draw(thumb)
+td.ellipse((1010, 55, 1160, 205), fill="#ffd45c")
+td.rectangle((0, 570, 1280, 720), fill="#9bd98a")
+bear(td, 900, 390, 1.05)
+rabbit(td, 1110, 430, 0.85)
+thumb_title = STORY["title"].split("|")[0].strip()
+import textwrap
+thumb_lines = "\\n".join(textwrap.wrap(thumb_title, width=18))
+td.multiline_text((65, 210), thumb_lines, font=font(62, True), fill="#174d72", spacing=16, stroke_width=2, stroke_fill="#fffdf2")
+td.text((70, 600), "BRIGHTBABY CARTOONS", font=font(30, True), fill="#174d72")
+thumb.save(f"{OUT}/thumbnail.jpg", "JPEG", quality=90, optimize=True)
+print(f"Created {OUT}/thumbnail.jpg")
 print(f"Created {OUT}/brightbaby_short.mp4 using story variant {STORY_INDEX + 1}")
