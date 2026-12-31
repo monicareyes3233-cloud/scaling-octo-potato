@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Upload the rendered BrightBaby Short to YouTube using OAuth refresh credentials."""
+import json
 import os
 from pathlib import Path
 
@@ -29,12 +30,18 @@ def main():
     )
     youtube = build("youtube", "v3", credentials=credentials, cache_discovery=False)
 
-    title = "Milo Learns to Share 💙 | A Friendship Story for Kids | BrightBaby Cartoons"
-    description = (
-        "Milo discovers that sharing makes playtime even more fun! 💙\n\n"
-        "A sweet, original BrightBaby Cartoons story about kindness, friendship and sharing.\n\n"
-        "#BrightBabyCartoons #KidsCartoons #Friendship #Sharing #Shorts"
-    )
+    metadata_path = Path("output/video_metadata.json")
+    if metadata_path.is_file():
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    else:
+        metadata = {
+            "title": "Milo Learns to Share 💙 | A Friendship Story for Kids | BrightBaby Cartoons",
+            "description": "An original BrightBaby Cartoons story about kindness, friendship and sharing.",
+            "tags": tags,
+        }
+    title = metadata["title"]
+    description = metadata["description"] + "\n\n#BrightBabyCartoons #KidsCartoons #Friendship #Sharing #Shorts"
+    tags = metadata["tags"]
     request = youtube.videos().insert(
         part="snippet,status",
         body={
