@@ -28,11 +28,18 @@ jobs:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: python scripts/fetch_youtube_stats.py
 
+      - name: Fetch private YouTube Analytics metrics
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: python scripts/fetch_youtube_analytics.py
+
       - name: Commit latest report
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add reports/youtube-public-stats.json reports/youtube-public-stats.md
+          git add reports/youtube-public-stats.json reports/youtube-public-stats.md reports/youtube-analytics.json reports/youtube-analytics.md
           if git diff --cached --quiet; then
             echo "No report changes to commit."
           else
