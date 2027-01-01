@@ -1,25 +1,98 @@
 #!/usr/bin/env python3
-"""Upload the rendered BrightBaby Short to YouTube using OAuth refresh credentials."""
+"""Upload one BrightBaby Short per GitHub Actions run, with a durable release marker."""
 import json
 import os
+import subprocess
 from pathlib import Path
 
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
-from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 
 VIDEO = Path("output/brightbaby_short.mp4")
-SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+MARKER = Path("output/youtube-upload.json")
+RELEASE = "brightbaby-latest"
+
+
+def gh(*args, capture=False):
+    return subprocess.run(
+        ["gh", *args],
+        check=True,
+        text=True,
+        stdout=subprocess.PIPE if capture else None,
+        stderr=subprocess.PIPE if capture else None,
+    )
+
+
+def release_asset_names():
+    result = gh("release", "view", RELEASE, "--json", "assets", "-q", ".assets[].name", capture=True)
+    return {line.strip() for line in result.stdout.splitlines() if line.strip()}
+
+
+def upload_marker(marker_name):
+    names = release_asset_names()
+    if marker_name not in names:
+        return None
+    gh("release", "download", RELEASE, "--pattern", marker_name, "--dir", "output")
+    return json.loads((Path("output") / marker_name).read_text(encoding="utf-8"))
+
+
+def save_marker(marker_name, data):
+    MARKER.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    gh("release", "upload", RELEASE, str(MARKER), "--clobber")
+    MARKER.unlink(missing_ok=True)
+
 
 def main():
     if not VIDEO.is_file():
         raise SystemExit(f"Rendered video not found: {VIDEO}")
 
-    required = ["YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN"]
+    required = ["YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN", "GH_TOKEN", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_SHA"]
     missing = [name for name in required if not os.environ.get(name)]
     if missing:
-        raise SystemExit("Missing GitHub Actions secrets: " + ", ".join(missing))
+        raise SystemExit("Missing required GitHub Actions environment values: " + ", ".join(missing))
+
+    # Ensure the public release exists before reserving this run's upload.
+    try:
+        gh("release", "view", RELEASE, capture=True)
+    except subprocess.CalledProcessError:
+        gh("release", "create", RELEASE, "--title", "BrightBaby Latest Short", "--notes", "Latest automatically rendered BrightBaby cartoon short and run manifest.")
+
+    run_id = os.environ["GITHUB_RUN_ID"]
+    run_attempt = int(os.environ["GITHUB_RUN_ATTEMPT"])
+    commit_sha = os.environ["GITHUB_SHA"]
+    marker_name = f"youtube-upload-run-{run_id}.json"
+
+    existing = upload_marker(marker_name)
+    if existing:
+        if existing.get("state") == "uploaded" and existing.get("video_id"):
+            print(f"UPLOAD_ALREADY_COMPLETED video_id={existing['video_id']}")
+            print(f"PUBLIC_URL=https://www.youtube.com/watch?v={existing['video_id']}")
+            return
+        raise SystemExit(
+            f"Upload reservation for run {run_id} is already present but not marked uploaded. "
+            "Stopping to prevent a duplicate; inspect the YouTube channel before clearing the marker."
+        )
+
+    metadata_path = Path("output/video_metadata.json")
+    if metadata_path.is_file():
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    else:
+        raise SystemExit("Video metadata file is missing; refusing to publish without story metadata.")
+
+    title = metadata["title"]
+    description = metadata["description"] + "\n\n#BrightBabyCartoons #KidsCartoons #Friendship #Sharing #Shorts"
+    tags = metadata["tags"]
+
+    # Reserve this run before calling YouTube. A retry will fail closed if the
+    # upload may already have reached YouTube but the success marker was not saved.
+    save_marker(marker_name, {
+        "state": "uploading",
+        "run_id": run_id,
+        "run_attempt": run_attempt,
+        "commit_sha": commit_sha,
+        "video_asset": VIDEO.name,
+    })
 
     credentials = Credentials(
         token=None,
@@ -27,29 +100,17 @@ def main():
         token_uri="https://oauth2.googleapis.com/token",
         client_id=os.environ["YOUTUBE_CLIENT_ID"],
         client_secret=os.environ["YOUTUBE_CLIENT_SECRET"],
-        scopes=SCOPES,
+        scopes=["https://www.googleapis.com/auth/youtube.upload"],
     )
     youtube = build("youtube", "v3", credentials=credentials, cache_discovery=False)
 
-    metadata_path = Path("output/video_metadata.json")
-    if metadata_path.is_file():
-        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
-    else:
-        metadata = {
-            "title": "Milo Learns to Share 💙 | A Friendship Story for Kids | BrightBaby Cartoons",
-            "description": "An original BrightBaby Cartoons story about kindness, friendship and sharing.",
-            "tags": ["BrightBaby Cartoons", "kids cartoons", "friendship", "sharing", "kindness", "shorts"],
-        }
-    title = metadata["title"]
-    description = metadata["description"] + "\n\n#BrightBabyCartoons #KidsCartoons #Friendship #Sharing #Shorts"
-    tags = metadata["tags"]
     request = youtube.videos().insert(
         part="snippet,status",
         body={
             "snippet": {
                 "title": title,
                 "description": description,
-                "categoryId": "22",
+                "categoryId": "1",
                 "tags": tags,
             },
             "status": {
@@ -69,19 +130,23 @@ def main():
     video_id = response.get("id")
     if not video_id:
         raise SystemExit(f"YouTube did not return a video ID: {response}")
-    print(f"UPLOAD_SUCCESS video_id={video_id}")
-    print(f"PUBLIC_URL=https://youtu.be/{video_id}")
 
-    thumbnail = Path("output/thumbnail.jpg")
-    if thumbnail.is_file():
-        try:
-            youtube.thumbnails().set(
-                videoId=video_id,
-                media_body=MediaFileUpload(str(thumbnail), mimetype="image/jpeg"),
-            ).execute()
-            print("THUMBNAIL_SUCCESS")
-        except HttpError as exc:
-            print(f"THUMBNAIL_WARNING: YouTube did not accept the custom thumbnail: {exc}")
+    save_marker(marker_name, {
+        "state": "uploaded",
+        "run_id": run_id,
+        "run_attempt": run_attempt,
+        "commit_sha": commit_sha,
+        "video_asset": VIDEO.name,
+        "video_id": video_id,
+        "url": f"https://www.youtube.com/watch?v={video_id}",
+        "title": title,
+        "privacy_status_requested": "public",
+        "made_for_kids_requested": True,
+        "category_id_requested": "1",
+    })
+    print(f"UPLOAD_SUCCESS video_id={video_id}")
+    print(f"PUBLIC_URL=https://www.youtube.com/watch?v={video_id}")
+
 
 if __name__ == "__main__":
     main()
