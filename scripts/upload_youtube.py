@@ -140,9 +140,29 @@ def main():
             print(f"UPLOAD_ALREADY_COMPLETED video_id={existing['video_id']}")
             print(f"PUBLIC_URL=https://www.youtube.com/watch?v={existing['video_id']}")
             return
+        recovered_video_id = find_existing_video(run_id)
+        if recovered_video_id:
+            completed = {
+                "state": "uploaded",
+                "run_id": run_id,
+                "run_attempt": run_attempt,
+                "commit_sha": commit_sha,
+                "video_asset": VIDEO.name,
+                "video_id": recovered_video_id,
+                "url": f"https://www.youtube.com/watch?v={recovered_video_id}",
+                "deduplicated_by": "recent_channel_video_run_marker_after_interrupted_upload",
+                "privacy_status_requested": "public",
+                "made_for_kids_requested": True,
+                "category_id_requested": "1",
+            }
+            save_marker(marker_name, completed)
+            verify_video(recovered_video_id)
+            Path("output/youtube-upload.json").write_text(json.dumps(completed, indent=2), encoding="utf-8")
+            print(f"UPLOAD_RECOVERED video_id={recovered_video_id}")
+            return
         raise SystemExit(
-            f"Upload reservation for run {run_id} is already present but not marked uploaded. "
-            "Stopping to prevent a duplicate; inspect the YouTube channel before clearing the marker."
+            f"Upload reservation for run {run_id} is already present but no matching recent video was found. "
+            "Stopping to prevent a duplicate; manual review is required."
         )
 
     existing_video_id = find_existing_video(run_id)
