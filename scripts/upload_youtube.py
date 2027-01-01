@@ -10,7 +10,6 @@ from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 
 VIDEO = Path("output/brightbaby_short.mp4")
-MARKER = Path("output/youtube-upload.json")
 RELEASE = "brightbaby-latest"
 
 
@@ -38,9 +37,10 @@ def upload_marker(marker_name):
 
 
 def save_marker(marker_name, data):
-    MARKER.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    gh("release", "upload", RELEASE, str(MARKER), "--clobber")
-    MARKER.unlink(missing_ok=True)
+    marker_path = Path("output") / marker_name
+    marker_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    gh("release", "upload", RELEASE, str(marker_path), "--clobber")
+    return marker_path
 
 
 def main():
@@ -131,7 +131,7 @@ def main():
     if not video_id:
         raise SystemExit(f"YouTube did not return a video ID: {response}")
 
-    save_marker(marker_name, {
+    completed = {
         "state": "uploaded",
         "run_id": run_id,
         "run_attempt": run_attempt,
@@ -143,7 +143,9 @@ def main():
         "privacy_status_requested": "public",
         "made_for_kids_requested": True,
         "category_id_requested": "1",
-    })
+    }
+    save_marker(marker_name, completed)
+    Path("output/youtube-upload.json").write_text(json.dumps(completed, indent=2), encoding="utf-8")
     print(f"UPLOAD_SUCCESS video_id={video_id}")
     print(f"PUBLIC_URL=https://www.youtube.com/watch?v={video_id}")
 
