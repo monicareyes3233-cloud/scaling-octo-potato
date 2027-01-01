@@ -3,6 +3,8 @@
 import json
 import os
 import subprocess
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 from google.oauth2.credentials import Credentials
@@ -43,11 +45,38 @@ def save_marker(marker_name, data):
     return marker_path
 
 
+def verify_video(video_id):
+    api_key = os.environ.get("YOUTUBE_API_KEY")
+    if not api_key:
+        raise SystemExit("Missing YOUTUBE_API_KEY; cannot independently verify the uploaded video's public status.")
+    query = urllib.parse.urlencode({"part": "snippet,status", "id": video_id, "key": api_key})
+    request = urllib.request.Request(
+        f"https://www.googleapis.com/youtube/v3/videos?{query}",
+        headers={"Accept": "application/json"},
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        payload = json.load(response)
+    items = payload.get("items", [])
+    if not items:
+        raise SystemExit(f"YouTube API could not find uploaded video {video_id}.")
+    item = items[0]
+    privacy = item.get("status", {}).get("privacyStatus")
+    category = item.get("snippet", {}).get("categoryId")
+    made_for_kids = item.get("status", {}).get("madeForKids")
+    self_declared = item.get("status", {}).get("selfDeclaredMadeForKids")
+    if privacy != "public" or category != "1" or not (made_for_kids is True or self_declared is True):
+        raise SystemExit(
+            f"YouTube verification failed for {video_id}: privacy={privacy}, "
+            f"category_id={category}, made_for_kids={made_for_kids}, self_declared={self_declared}"
+        )
+    print(f"YOUTUBE_VERIFIED video_id={video_id} privacy=public category_id=1 made_for_kids=true")
+
+
 def main():
     if not VIDEO.is_file():
         raise SystemExit(f"Rendered video not found: {VIDEO}")
 
-    required = ["YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN", "GH_TOKEN", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_SHA"]
+    required = ["YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN", "YOUTUBE_API_KEY", "GH_TOKEN", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_SHA"]
     missing = [name for name in required if not os.environ.get(name)]
     if missing:
         raise SystemExit("Missing required GitHub Actions environment values: " + ", ".join(missing))
@@ -69,6 +98,7 @@ def main():
             existing["run_attempt"] = run_attempt
             existing["commit_sha"] = commit_sha
             save_marker(marker_name, existing)
+            verify_video(existing["video_id"])
             Path("output/youtube-upload.json").write_text(json.dumps(existing, indent=2), encoding="utf-8")
             print(f"UPLOAD_ALREADY_COMPLETED video_id={existing['video_id']}")
             print(f"PUBLIC_URL=https://www.youtube.com/watch?v={existing['video_id']}")
@@ -149,6 +179,7 @@ def main():
         "category_id_requested": "1",
     }
     save_marker(marker_name, completed)
+    verify_video(video_id)
     Path("output/youtube-upload.json").write_text(json.dumps(completed, indent=2), encoding="utf-8")
     print(f"UPLOAD_SUCCESS video_id={video_id}")
     print(f"PUBLIC_URL=https://www.youtube.com/watch?v={video_id}")
