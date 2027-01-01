@@ -9,7 +9,7 @@ This repository produces original vertical cartoon shorts and publishes them to 
 - Scheduled runs render a new original short, create a run-specific manifest, publish the MP4 and manifest to the public `brightbaby-latest` release, validate the public assets against the current run, and then upload to YouTube.
 - YouTube uploads are requested as **Public**, **Made for Kids**, category **1 (Film & Animation)**.
 - The workflow verifies the video through the YouTube Data API after upload.
-- A per-run release marker prevents a retry from uploading the same workflow run twice. If a run stops after reserving an upload but before recording success, it fails closed rather than risking a duplicate.
+- A per-run release marker and a scan of the channel's latest 50 uploads using an exact workflow-run marker prevent duplicate uploads. If a run stops after reserving an upload, the script checks the channel for a completed upload before failing closed.
 
 ## Manual testing
 
