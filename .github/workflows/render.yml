@@ -11,7 +11,12 @@ on:
         type: boolean
         default: false
   schedule:
+    # GitHub cron is UTC: 06:00 UTC = 09:00 Africa/Nairobi (UTC+3).
     - cron: "0 6 * * 1,3,5"
+
+concurrency:
+  group: brightbaby-scheduled-publishing
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -32,7 +37,7 @@ jobs:
       - name: Install free rendering and YouTube upload tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg espeak-ng
+          sudo apt-get install -y ffmpeg espeak-ng gh
           python -m pip install --upgrade pip
           pip install Pillow google-api-python-client google-auth google-auth-httplib2
 
@@ -45,6 +50,10 @@ jobs:
       - name: Upload Short to YouTube
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish_video == true)
         env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+          GITHUB_SHA: ${{ github.sha }}
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
@@ -68,6 +77,7 @@ jobs:
           export VIDEO_SHA256="$(sha256sum output/brightbaby_short.mp4 | cut -d ' ' -f 1)"
           python - <<'PY'
           import json, os
+          from pathlib import Path
           manifest = {
               "workflow": "BrightBaby — Render and Publish a Short",
               "run_id": os.environ["RUN_ID"],
@@ -78,6 +88,11 @@ jobs:
               "video_asset": "brightbaby_short.mp4",
               "video_sha256": os.environ["VIDEO_SHA256"],
           }
+          upload_result = Path("output/youtube-upload.json")
+          if upload_result.is_file():
+              marker = json.loads(upload_result.read_text(encoding="utf-8"))
+              manifest["youtube_video_id"] = marker.get("video_id")
+              manifest["youtube_video_url"] = marker.get("url")
           with open("output/brightbaby-manifest.json", "w", encoding="utf-8") as f:
               json.dump(manifest, f, indent=2)
           PY
