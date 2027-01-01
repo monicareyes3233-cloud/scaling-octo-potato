@@ -1,27 +1,38 @@
-# BrightBaby Cartoons — Free Production Starter
+# BrightBaby Cartoons — Free Production and Publishing
 
-This repository contains a zero-cost, cloud-run starter for producing original vertical cartoon shorts.
+This repository produces original vertical cartoon shorts and publishes them to the connected BrightBaby Cartoons YouTube channel using GitHub Actions.
 
-## What it does
-- Runs on GitHub Actions (no local rendering needed).
-- Creates an original 2D story short using Python, Pillow, FFmpeg and the free system voice `espeak-ng`.
-- Saves the MP4 as a downloadable workflow artifact.
-- Can also publish a versioned GitHub Release so the MP4 has a public URL.
+## Scheduled publishing
 
-## What it does not do yet
-- It does not upload to YouTube automatically.
-- It does not create AI-generated character art or studio-quality animation.
-- It does not guarantee audience growth or monetization.
+- Every Monday, Wednesday and Friday at 09:00 Africa/Nairobi.
+- GitHub cron uses 06:00 UTC (Nairobi is UTC+3).
+- Scheduled runs render a new original short, create a run-specific manifest, publish the MP4 and manifest to the public `brightbaby-latest` release, validate the public assets against the current run, and then upload to YouTube.
+- YouTube uploads are requested as **Public**, **Made for Kids**, category **1 (Film & Animation)**.
+- The workflow verifies the video through the YouTube Data API after upload.
+- A per-run release marker prevents a retry from uploading the same workflow run twice. If a run stops after reserving an upload but before recording success, it fails closed rather than risking a duplicate.
 
-The first milestone is a successful cloud-rendered test video. After checking its quality, we can add the YouTube publishing bridge. Automatic YouTube publishing requires an authorized upload credential or a supported service endpoint; the existing YouTube connection alone does not provide GitHub Actions with that credential.
+## Manual testing
 
-## Run
-1. Open **Actions** in this repository.
-2. Select **BrightBaby — Render a Short**.
-3. Choose **Run workflow**.
-4. Download the MP4 from the completed run's **Artifacts** section.
+The `BrightBaby — Render and Publish a Short` workflow can be started manually from GitHub Actions. Manual runs do not publish by default. Select `publish_video=true` only when an explicit manual publishing test is intended.
 
-The workflow is scheduled once weekly as a production test. Change the schedule only after the first render is verified.
+## Release validation
+
+Before YouTube upload, the workflow downloads both public release assets and checks that:
+- `brightbaby_short.mp4` and `brightbaby-manifest.json` are publicly accessible;
+- `run_id`, `run_attempt`, `commit_sha` and `video_asset` match the current successful workflow run;
+- the MP4 SHA-256 matches the manifest.
+
+After upload, the manifest is updated with the YouTube video ID and URL.
+
+## Required GitHub Actions secrets
+
+- `YOUTUBE_CLIENT_ID`
+- `YOUTUBE_CLIENT_SECRET`
+- `YOUTUBE_REFRESH_TOKEN`
+- `YOUTUBE_API_KEY`
+
+Keep all credentials in GitHub Actions secrets. Never paste tokens or client secrets into chat, source files, workflow logs, or public commits.
 
 ## Zero-budget guardrails
+
 No paid APIs, subscriptions, ads, or paid GitHub services are configured. GitHub's free usage limits apply.
