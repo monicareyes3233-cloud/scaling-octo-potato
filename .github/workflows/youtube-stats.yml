@@ -1,11 +1,13 @@
 name: BrightBaby — YouTube Public Stats
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: "0 7 * * *"
+
+concurrency:
+  group: brightbaby-youtube-stats
+  cancel-in-progress: false
 
 permissions:
   contents: write
