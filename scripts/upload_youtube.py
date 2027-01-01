@@ -45,6 +45,43 @@ def save_marker(marker_name, data):
     return marker_path
 
 
+def public_api(resource, params):
+    api_key = os.environ["YOUTUBE_API_KEY"]
+    query = urllib.parse.urlencode({**params, "key": api_key})
+    request = urllib.request.Request(
+        f"https://www.googleapis.com/youtube/v3/{resource}?{query}",
+        headers={"Accept": "application/json"},
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return json.load(response)
+
+
+def find_existing_video(run_id):
+    # Search the channel's latest uploads for this exact workflow-run marker.
+    # This is a second deduplication layer if a release marker is lost.
+    channel_data = public_api("channels", {"part": "contentDetails", "forHandle": "@BrightBabyCartoons-z7h"})
+    channels = channel_data.get("items", [])
+    if not channels:
+        raise SystemExit("Could not resolve the BrightBaby Cartoons channel for duplicate checking.")
+    uploads_playlist = channels[0]["contentDetails"]["relatedPlaylists"]["uploads"]
+    playlist = public_api("playlistItems", {
+        "part": "contentDetails",
+        "playlistId": uploads_playlist,
+        "maxResults": "50",
+    })
+    ids = [item["contentDetails"]["videoId"] for item in playlist.get("items", [])]
+    for start in range(0, len(ids), 50):
+        batch = public_api("videos", {
+            "part": "snippet",
+            "id": ",".join(ids[start:start + 50]),
+        })
+        for item in batch.get("items", []):
+            description = item.get("snippet", {}).get("description", "")
+            if f"BrightBaby workflow run: {run_id}" in description:
+                return item["id"]
+    return None
+
+
 def verify_video(video_id):
     api_key = os.environ.get("YOUTUBE_API_KEY")
     if not api_key:
@@ -107,6 +144,28 @@ def main():
             f"Upload reservation for run {run_id} is already present but not marked uploaded. "
             "Stopping to prevent a duplicate; inspect the YouTube channel before clearing the marker."
         )
+
+    existing_video_id = find_existing_video(run_id)
+    if existing_video_id:
+        completed = {
+            "state": "uploaded",
+            "run_id": run_id,
+            "run_attempt": run_attempt,
+            "commit_sha": commit_sha,
+            "video_asset": VIDEO.name,
+            "video_id": existing_video_id,
+            "url": f"https://www.youtube.com/watch?v={existing_video_id}",
+            "deduplicated_by": "recent_channel_video_run_marker",
+            "privacy_status_requested": "public",
+            "made_for_kids_requested": True,
+            "category_id_requested": "1",
+        }
+        save_marker(marker_name, completed)
+        verify_video(existing_video_id)
+        Path("output/youtube-upload.json").write_text(json.dumps(completed, indent=2), encoding="utf-8")
+        print(f"UPLOAD_ALREADY_ON_CHANNEL video_id={existing_video_id}")
+        print(f"PUBLIC_URL=https://www.youtube.com/watch?v={existing_video_id}")
+        return
 
     metadata_path = Path("output/video_metadata.json")
     if metadata_path.is_file():
