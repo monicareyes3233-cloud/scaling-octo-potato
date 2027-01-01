@@ -124,6 +124,7 @@ jobs:
           if digest != manifest.get("video_sha256"):
               raise SystemExit("Public release MP4 does not match the manifest SHA-256.")
           print(f"RELEASE_VERIFIED run_id={manifest['run_id']} attempt={manifest['run_attempt']} sha={manifest['commit_sha']} bytes={len(video)}")
+          PY
 
       - name: Upload Short to YouTube
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish_video == true)
