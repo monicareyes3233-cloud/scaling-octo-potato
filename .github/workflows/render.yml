@@ -45,19 +45,7 @@ jobs:
       - name: Render original BrightBaby short
         run: python scripts/render_short.py
 
-      - name: Upload Short to YouTube
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish_video == true)
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_RUN_ID: ${{ github.run_id }}
-          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
-          GITHUB_SHA: ${{ github.sha }}
-          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
-          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
-          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
-        run: python scripts/upload_youtube.py
-
-      - name: Upload MP4 artifact
+      - name: Upload MP4 workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: brightbaby-short
@@ -75,7 +63,6 @@ jobs:
           export VIDEO_SHA256="$(sha256sum output/brightbaby_short.mp4 | cut -d ' ' -f 1)"
           python - <<'PY'
           import json, os
-          from pathlib import Path
           manifest = {
               "workflow": "BrightBaby — Render and Publish a Short",
               "run_id": os.environ["RUN_ID"],
@@ -86,16 +73,12 @@ jobs:
               "video_asset": "brightbaby_short.mp4",
               "video_sha256": os.environ["VIDEO_SHA256"],
           }
-          upload_result = Path("output/youtube-upload.json")
-          if upload_result.is_file():
-              marker = json.loads(upload_result.read_text(encoding="utf-8"))
-              manifest["youtube_video_id"] = marker.get("video_id")
-              manifest["youtube_video_url"] = marker.get("url")
           with open("output/brightbaby-manifest.json", "w", encoding="utf-8") as f:
               json.dump(manifest, f, indent=2)
           PY
 
-      - name: Create or update public video release
+      - name: Publish fresh MP4 and manifest to public release
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish_video == true)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -104,3 +87,76 @@ jobs:
             gh release create "$TAG" --title "BrightBaby Latest Short" --notes "Latest automatically rendered BrightBaby cartoon short with run manifest."
           fi
           gh release upload "$TAG" output/brightbaby_short.mp4 output/brightbaby-manifest.json --clobber
+
+      - name: Validate public release assets and run manifest before YouTube upload
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish_video == true)
+        env:
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, urllib.request
+          base = "https://github.com/monicareyes3233-cloud/scaling-octo-potato/releases/download/brightbaby-latest/"
+          def get(name):
+              req = urllib.request.Request(base + name, headers={"Cache-Control": "no-cache"})
+              with urllib.request.urlopen(req, timeout=60) as response:
+                  return response.read()
+          video = get("brightbaby_short.mp4")
+          manifest_bytes = get("brightbaby-manifest.json")
+          manifest = json.loads(manifest_bytes)
+          expected = {
+              "run_id": os.environ["RUN_ID"],
+              "run_attempt": os.environ["RUN_ATTEMPT"],
+              "commit_sha": os.environ["COMMIT_SHA"],
+              "video_asset": "brightbaby_short.mp4",
+          }
+          for key, value in expected.items():
+              if str(manifest.get(key)) != str(value):
+                  raise SystemExit(f"Stale or mismatched release manifest: {key}={manifest.get(key)!r}, expected {value!r}")
+          if manifest.get("event") not in ("schedule", "workflow_dispatch"):
+              raise SystemExit(f"Unexpected workflow event in manifest: {manifest.get('event')}")
+          if not video:
+              raise SystemExit("Public release video asset is empty.")
+          digest = hashlib.sha256(video).hexdigest()
+          if digest != manifest.get("video_sha256"):
+              raise SystemExit("Public release MP4 does not match the manifest SHA-256.")
+          print(f"RELEASE_VERIFIED run_id={manifest['run_id']} attempt={manifest['run_attempt']} sha={manifest['commit_sha']} bytes={len(video)}")
+
+      - name: Upload Short to YouTube
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish_video == true)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+          GITHUB_SHA: ${{ github.sha }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: python scripts/upload_youtube.py
+
+      - name: Add verified YouTube video ID to the release manifest
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish_video == true)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          manifest_path = Path("output/brightbaby-manifest.json")
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          upload = json.loads(Path("output/youtube-upload.json").read_text(encoding="utf-8"))
+          if upload.get("state") != "uploaded" or not upload.get("video_id"):
+              raise SystemExit("No verified YouTube upload result; refusing to update release manifest.")
+          for key, expected in (("run_id", os.environ["RUN_ID"]), ("run_attempt", os.environ["RUN_ATTEMPT"]), ("commit_sha", os.environ["COMMIT_SHA"])):
+              if str(manifest.get(key)) != str(expected):
+                  raise SystemExit(f"Manifest mismatch for {key}.")
+          manifest["youtube_video_id"] = upload["video_id"]
+          manifest["youtube_video_url"] = upload["url"]
+          manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+          PY
+          gh release upload brightbaby-latest output/brightbaby-manifest.json --clobber
