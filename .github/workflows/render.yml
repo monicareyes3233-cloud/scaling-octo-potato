@@ -94,6 +94,7 @@ jobs:
           RUN_ID: ${{ github.run_id }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
           COMMIT_SHA: ${{ github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           python - <<'PY'
           import hashlib, json, os, urllib.request
@@ -109,13 +110,16 @@ jobs:
               "run_id": os.environ["RUN_ID"],
               "run_attempt": os.environ["RUN_ATTEMPT"],
               "commit_sha": os.environ["COMMIT_SHA"],
+              "event": os.environ["EVENT_NAME"],
               "video_asset": "brightbaby_short.mp4",
           }
           for key, value in expected.items():
               if str(manifest.get(key)) != str(value):
                   raise SystemExit(f"Stale or mismatched release manifest: {key}={manifest.get(key)!r}, expected {value!r}")
-          if manifest.get("event") not in ("schedule", "workflow_dispatch"):
-              raise SystemExit(f"Unexpected workflow event in manifest: {manifest.get('event')}")
+          if str(manifest.get("event")) != os.environ["EVENT_NAME"]:
+              raise SystemExit(f"Workflow event mismatch: manifest={manifest.get('event')!r}, current={os.environ['EVENT_NAME']!r}")
+          if os.environ["EVENT_NAME"] == "workflow_dispatch" and os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
+              pass
           if not video:
               raise SystemExit("Public release video asset is empty.")
           digest = hashlib.sha256(video).hexdigest()
