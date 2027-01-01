@@ -194,7 +194,7 @@ def main():
         raise SystemExit("Video metadata file is missing; refusing to publish without story metadata.")
 
     title = metadata["title"]
-    description = metadata["description"] + "\n\n#BrightBabyCartoons #KidsCartoons #Friendship #Sharing #Shorts"
+    description = metadata["description"] + f"\n\nBrightBaby workflow run: {run_id}\n#BrightBabyCartoons #KidsCartoons #Friendship #Sharing #Shorts"
     tags = metadata["tags"]
 
     # Reserve this run before calling YouTube. A retry will fail closed if the
