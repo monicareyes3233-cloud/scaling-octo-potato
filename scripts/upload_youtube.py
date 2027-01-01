@@ -66,6 +66,10 @@ def main():
     existing = upload_marker(marker_name)
     if existing:
         if existing.get("state") == "uploaded" and existing.get("video_id"):
+            existing["run_attempt"] = run_attempt
+            existing["commit_sha"] = commit_sha
+            save_marker(marker_name, existing)
+            Path("output/youtube-upload.json").write_text(json.dumps(existing, indent=2), encoding="utf-8")
             print(f"UPLOAD_ALREADY_COMPLETED video_id={existing['video_id']}")
             print(f"PUBLIC_URL=https://www.youtube.com/watch?v={existing['video_id']}")
             return
